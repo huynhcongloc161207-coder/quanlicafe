@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Cafe Manager </title>
+
+<style>
+body {
+    font-family: Arial;
+    margin: 0;
+    background: #f0f2f5;
+    transition: 0.3s;
+}
+
+.dark {
+    background: #121212;
+    color: white;
+}
+
+.container {
+    width: 90%;
+    margin: auto;
+}
+
+.card {
+    background: white;
+    padding: 15px;
+    margin: 15px 0;
+    border-radius: 10px;
+}
+
+.dark .card {
+    background: #1e1e1e;
+}
+
+button {
+    padding: 6px 12px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.add { background: green; color:white; }
+.del { background: red; color:white; }
+.order { background: brown; color:white; }
+
+input {
+    padding: 8px;
+    margin: 5px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+td, th {
+    padding: 10px;
+    border-bottom: 1px solid #ccc;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>☕ Cafe Manager MAX</h1>
+
+<button onclick="toggleDark()">🌙 Dark Mode</button>
+
+<div class="card">
+<h2>📋 Menu</h2>
+
+<input id="search" placeholder="Tìm món..." onkeyup="renderMenu()">
+
+<table>
+<thead><tr><th>Tên</th><th>Giá</th><th>SL</th><th></th></tr></thead>
+<tbody id="menu"></tbody>
+</table>
+
+<h3>➕ Thêm món</h3>
+<input id="name" placeholder="Tên">
+<input id="price" type="number" placeholder="Giá">
+<button class="add" onclick="addItem()">Thêm</button>
+
+</div>
+
+<div class="card">
+<h2>🧾 Hóa đơn</h2>
+<ul id="bill"></ul>
+<h3>Tổng: <span id="total">0</span> VND</h3>
+<button class="del" onclick="checkout()">Thanh toán</button>
+</div>
+
+<div class="card">
+<h2>📊 Thống kê</h2>
+<p>Doanh thu: <span id="revenue">0</span></p>
+<p>Số đơn: <span id="count">0</span></p>
+</div>
+
+<div class="card">
+<h2>📜 Lịch sử</h2>
+<ul id="history"></ul>
+</div>
+
+</div>
+
+<script>
+let menu = JSON.parse(localStorage.getItem("menu")) || [
+{name:"Cà phê đen", price:15000},
+{name:"Cà phê sữa", price:20000},
+{name:"Bạc xỉu", price:25000}
+];
+
+let orders = JSON.parse(localStorage.getItem("orders")) || [];
+let history = JSON.parse(localStorage.getItem("history")) || [];
+let revenue = Number(localStorage.getItem("revenue")) || 0;
+let count = Number(localStorage.getItem("count")) || 0;
+
+function save(){
+localStorage.setItem("menu", JSON.stringify(menu));
+localStorage.setItem("orders", JSON.stringify(orders));
+localStorage.setItem("history", JSON.stringify(history));
+localStorage.setItem("revenue", revenue);
+localStorage.setItem("count", count);
+}
+
+// DARK MODE
+function toggleDark(){
+document.body.classList.toggle("dark");
+}
+
+// MENU
+function renderMenu(){
+let html="";
+let s = document.getElementById("search").value.toLowerCase();
+
+menu.forEach((m,i)=>{
+if(m.name.toLowerCase().includes(s)){
+html+=`
+<tr>
+<td>${m.name}</td>
+<td>${m.price}</td>
+<td><input type="number" min="1" value="1" id="q${i}"></td>
+<td>
+<button class="order" onclick="order(${i})">+</button>
+<button class="del" onclick="deleteItem(${i})">X</button>
+</td>
+</tr>`;
+}
+});
+
+document.getElementById("menu").innerHTML=html;
+}
+
+// ADD
+function addItem(){
+let name = document.getElementById("name").value;
+let price = document.getElementById("price").value;
+
+if(!name || !price) return alert("Nhập đủ!");
+
+menu.push({name, price:Number(price)});
+save();
+renderMenu();
+}
+
+// DELETE MENU
+function deleteItem(i){
+if(confirm("Xóa món?")){
+menu.splice(i,1);
+save();
+renderMenu();
+}
+}
+
+// ORDER
+function order(i){
+let qty = document.getElementById("q"+i).value;
+orders.push({...menu[i], qty:Number(qty)});
+save();
+renderBill();
+}
+
+// BILL
+function renderBill(){
+let html="", total=0;
+
+orders.forEach((o,i)=>{
+let money=o.price*o.qty;
+html+=`<li>${o.name} x${o.qty} = ${money}
+<button class="del" onclick="remove(${i})">X</button></li>`;
+total+=money;
+});
+
+document.getElementById("bill").innerHTML=html;
+document.getElementById("total").innerText=total;
+}
+
+// REMOVE
+function remove(i){
+orders.splice(i,1);
+save();
+renderBill();
+}
+
+// CHECKOUT
+function checkout(){
+let total=0;
+orders.forEach(o=> total+=o.price*o.qty);
+
+if(total==0) return alert("Chưa có đơn!");
+
+revenue+=total;
+count++;
+history.push("Đơn: "+total+" VND");
+
+orders=[];
+save();
+
+renderAll();
+alert("Thanh toán thành công!");
+}
+
+// RENDER ALL
+function renderAll(){
+renderMenu();
+renderBill();
+
+document.getElementById("revenue").innerText=revenue;
+document.getElementById("count").innerText=count;
+
+let h="";
+history.forEach(x=> h+=`<li>${x}</li>`);
+document.getElementById("history").innerHTML=h;
+}
+
+renderAll();
+</script>
+
+</body>
+</html>
